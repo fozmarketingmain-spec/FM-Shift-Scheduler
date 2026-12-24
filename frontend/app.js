@@ -183,6 +183,7 @@ async function openRequestModal() {
           <option value="Bereavement">丧假</option>
           <option value="Marriage">结婚假</option>
           <option value="Maternity">产假</option>
+          <option value="UL">UL(无薪假 Unpaid Leave)</option>
         </select>
       </div>
       <div id="halfDayField" class="field" style="display:none;">
@@ -286,9 +287,10 @@ const OFF_SUBTYPES = [
   ['AL (PM)', 'AL — 半天下午(PM)'],
   ['MC', 'MC'],
   ['Maternity', '产假'],
+  ['UL', 'UL 无薪假'],
   ['Monthly', 'Monthly'],
   ['Weekly', 'Weekly'],
-  ['Replacement', 'Compensation'],
+  ['Replacement', 'Replacement Off'],
 ];
 
 function currentCategoryFor(day, employeeId) {
