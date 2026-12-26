@@ -35,6 +35,8 @@ async function main() {
 
 async function renderEmployees() {
   const list = await apiFetch('/api/employees');
+  // Active staff first, deactivated ones at the bottom; alphabetical within each group.
+  list.sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0) || String(a.name).localeCompare(String(b.name)));
 
   const rows = list
     .map(
