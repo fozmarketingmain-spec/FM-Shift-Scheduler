@@ -46,11 +46,21 @@ async function renderCalendar() {
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth(); // 0-indexed
   const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`;
-  const [schedule, holidays] = await Promise.all([
+  const [schedule, holidays, publishInfo] = await Promise.all([
     apiFetch(`/api/shifts?month=${monthKey}`),
     apiFetch(`/api/holidays?month=${monthKey}`),
+    apiFetch(`/api/publish?month=${monthKey}`).catch(() => ({ published: true })),
   ]);
   const me = getSession().me;
+  const published = publishInfo.published !== false;
+  let publishBanner = '';
+  if (me.role === 'ADMIN') {
+    publishBanner = published
+      ? `<div style="margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#E8F5E9;color:#256029;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">✅ 本月班表已公布,所有人都看得到 <button class="btn ghost" onclick="setPublish('${monthKey}', false)">撤回公布</button></div>`
+      : `<div style="margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#FFF3E0;color:#8a4b00;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">🔒 本月班表尚未公布,目前只有 Admin 看得到 <button class="btn" onclick="setPublish('${monthKey}', true)">Publish</button></div>`;
+  } else if (!published) {
+    publishBanner = `<div style="margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#FFF3E0;color:#8a4b00;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">🔒 本月班表尚未公布,请等 Admin 公布后再查看</div>`;
+  }
   currentSchedule = schedule;
 
   const firstOfMonth = new Date(year, month, 1);
@@ -92,6 +102,7 @@ async function renderCalendar() {
         <span><span class="dot" style="background:#F5D949;"></span>公共假期</span>
       </div>
     </div>
+    ${publishBanner}
     <div class="calendar">
       ${dowLabels.map((l) => `<div class="dow">${l}</div>`).join('')}
       ${cells}
@@ -388,4 +399,18 @@ function groupOffByType(list) {
     map.get(o.type).push(o.name);
   }
   return [...map].map(([type, names]) => ({ type, names }));
+}
+
+
+async function setPublish(monthKey, publish) {
+  const msg = publish
+    ? `确定公布 ${monthKey} 的班表吗?公布后所有人都看得到,每日 Slack 提醒也会开始发送。`
+    : `确定撤回 ${monthKey} 的公布吗?撤回后只有 Admin 看得到,该月的 Slack 提醒也会停发。`;
+  if (!confirm(msg)) return;
+  try {
+    await apiFetch('/api/publish', { method: 'POST', body: JSON.stringify({ month: monthKey, published: publish }) });
+    await renderCalendar();
+  } catch (err) {
+    alert('操作失败:' + (err.message || err));
+  }
 }
